@@ -1,0 +1,42 @@
+{
+  "name": "moneyfit",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "lint": "node scripts/hooks/test-layout.mjs --check && eslint --max-warnings 0 .",
+    "test": "vitest run --config vitest.config.mts",
+    "test:db": "node scripts/test-db.mjs",
+    "test:e2e": "node scripts/test-db.mjs --e2e",
+    "test:db:stop": "node scripts/test-db.mjs --stop"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-is": "19.3.1",
+    "recharts": "3.11.3",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/turbopack": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "pg": "8.23.1",
+    "supabase": "3.6.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

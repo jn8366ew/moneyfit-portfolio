@@ -1,0 +1,55 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# Vercel and local environment files
+.vercel/
+.env
+.env.*
+!.env.example
+
+# phase execution outputs
+phases/**/phase*-output.json
+phases/**/step*-output.json
+
+# 실제 금융사 거래 파일 (저장소에 넣지 않는다. 가상 예시만 fixtures/ 아래에 둔다)
+*.xls
+*.xlsx
+*.xlsm
+*.csv
+!**/fixtures/**/*.csv
+!**/fixtures/**/*.xls
+!**/fixtures/**/*.xlsx
+/private/
+
+# 인증 정보
+*.pem
+*.key
+
+# 개인별 로컬 설정
+.claude/settings.local.json
+CLAUDE.local.md
+
+# 로그, 캐시, 테스트 결과
+*.log
+coverage/
+test-results/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python 가상환경
+.venv/
+
+# 하네스 실행 로그와 재개 상태
+phases/**/logs/
+
+# Supabase CLI 상태
+supabase/.temp/
+supabase/.branches/

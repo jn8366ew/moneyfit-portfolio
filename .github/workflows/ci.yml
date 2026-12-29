@@ -1,0 +1,51 @@
+# 린트, 단위·컴포넌트·통합 시험, 빌드만 검사한다. 배포와 DB 접근은 하지 않는다.
+# 운영 환경변수와 시크릿을 넣지 않는다.
+name: CI
+
+on:
+  push:
+    branches:
+      - feat-0-ledger
+      - practice/ci
+  pull_request:
+    types: [opened, reopened, synchronize]
+    branches:
+      - main
+      - practice/ci
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    # PR은 같은 저장소에서 보낸 것만 검사한다. 포크 PR은 제외한다.
+    # main 대상은 모든 브랜치를, practice/ci 대상은 ops/* 브랜치만 검사한다.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.base_ref == 'main' || startsWith(github.head_ref, 'ops/')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm run test
+
+      - name: Build
+        run: npm run build

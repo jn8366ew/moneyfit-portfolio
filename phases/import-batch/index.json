@@ -1,0 +1,31 @@
+{
+  "project": "머니피트",
+  "phase": "import-batch",
+  "verify": [
+    "npm run lint",
+    "npm run test",
+    "npm run build"
+  ],
+  "steps": [
+    {
+      "step": 0,
+      "name": "import-batch",
+      "status": "completed",
+      "allowed_paths": [
+        "src/domain/import-batch.ts",
+        "src/domain/__tests__/import-batch.test.ts"
+      ],
+      "attempts": 1,
+      "review_rounds": 0,
+      "tdd_evidence": [
+        {
+          "test": "src/domain/__tests__/import-batch.test.ts",
+          "red": "npm run test -- src/domain/__tests__/import-batch.test.ts → 구현 모듈이 없어 실패(Cannot find module '../import-batch'). 모듈을 불러오지 못해 개별 단언은 실행되지 않았다.",
+          "green": "npm run test -- src/domain/__tests__/import-batch.test.ts → 24건 통과"
+        }
+      ],
+      "summary": "src/domain/import-batch.ts에 순수 함수 toImportBatch와 형식 ImportBatchInput, ImportBatchResult, ImportBatchFailure를 만들었다. 입력은 { statement, batchId, instruments, period, fullRange }이다. 결과는 { ok: true, batch } 또는 { ok: false, reason }이다. 금융수단은 listInstruments 결과(instrument_id, institution)를 그대로 받는다. 현대카드는 입력 기간을, 하나은행은 파일 기간을 쓴다. 날짜가 실제로 있는지 확인한 뒤 statementStatus로 판정하고, nextDay를 한 번 적용하고, importBatchSchema로 검사한다. parserVersion은 csv-1이다. 시험은 src/domain/__tests__/import-batch.test.ts에 24건이다.",
+      "review_notes": 1
+    }
+  ]
+}

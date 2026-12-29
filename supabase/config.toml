@@ -1,0 +1,67 @@
+# 머니피트 검증 전용 로컬 스택
+#
+# 이 스택의 자료는 언제든 지워진다. `npm run test:db`가 실행할 때마다 DB를 초기화한다.
+# 보관할 자료를 넣지 않는다. 앱 개발용 스택이 필요하면 다른 project_id와 포트로 따로 만든다.
+# 포트는 Supabase CLI 기본값(54320~54329)과 겹치지 않는다.
+
+# scripts/test-db.mjs가 실행할 때 체크아웃마다 다른 이름으로 바꾼다. CLI를 직접 부르지 말고 npm 스크립트를 쓴다.
+project_id = "moneyfit-test"
+
+# [api]·[db]의 port는 scripts/lib/test-stack.mjs의 STACK_PORTS와 같이 바꾼다.
+[api]
+enabled = true
+port = 55321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+# 새 표·뷰·함수를 API 역할에 자동으로 열지 않는다. 마이그레이션에서 필요한 권한만 준다.
+auto_expose_new_tables = false
+
+[db]
+port = 55322
+shadow_port = 55320
+major_version = 17
+
+[db.pooler]
+enabled = false
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+enable_signup = true
+
+# 아래 가입 설정은 로컬 검증 전용이다. 운영 인증은 구글 로그인만 쓴다.
+[auth.email]
+enabled = true
+enable_confirmations = false
+
+# 병렬 테스트의 가입·로그인이 막히지 않게 한다(5분당 요청 수).
+[auth.rate_limit]
+sign_in_sign_ups = 100000
+token_refresh = 100000
+token_verifications = 100000
+
+# 쓰지 않는 서비스는 끈다. 시작이 빨라지고 노출되는 포트가 줄어든다.
+[studio]
+enabled = false
+
+[realtime]
+enabled = false
+
+[storage]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
+
+[local_smtp]
+enabled = false
