@@ -91,11 +91,13 @@ flowchart TD
 
 거부 값을 쓰지 못하면 키를 삭제하기 전에 다른 탭에 중단 신호를 보내도록 바꿨습니다. **같은 조건에서 로그인 요청은 1건, 철회 후 추가 이벤트는 0건**이었습니다. 동의를 다른 탭에 전파해 자동으로 수집을 시작하는 기능은 뺐습니다.
 
-| 검증 환경 | 확인한 결과 |
-| --- | --- |
-| GA4 실시간 보고서 | `login_start` 1회, `page_view` 4회. 랜딩과 홈에서 각각 2회 집계 |
-| 운영 사이트에서 추가 확인 | 전체 거래 화면으로 한 번 이동한 뒤 해당 화면의 조회수 1회 확인 |
-| 가상 거래와 모의 태그 | 저장 응답을 잃은 뒤 성공을 재확인하면 `import_saved` 1회, 실패하거나 저장 중 동의를 철회하면 0회 |
+![GA4 실시간 보고서. 머니피트와 머니피트 홈 각 2회, page_view 4회, login_start 1회](docs/operations/ga4-realtime.png)
+
+*운영 사이트의 GA4 실시간 보고서에서 화면별 조회수와 이벤트 수를 발췌했습니다.*
+
+**화면 이동 한 번에 조회도 한 번만 늘어날까?** 랜딩과 홈의 조회수가 각각 2회인 것만으로는 중복 여부를 판단하기 어려웠습니다. 이 화면을 캡처한 뒤 ‘전체 거래’로 한 번 이동해 해당 화면의 조회수가 1회 증가한 것을 확인했습니다.
+
+저장 성공은 가상 거래와 모의 태그로 확인했습니다. 저장 응답을 잃은 뒤 성공을 재확인하면 `import_saved`가 1회 집계됐습니다. 저장에 실패하거나 저장 중 동의를 철회하면 0회였습니다.
 
 [수집 조건과 이벤트](src/app/analytics.ts) · [두 탭 회귀 테스트](src/app/__tests__/analytics.test.ts) · [저장 응답 유실 테스트](src/app/import/__tests__/save-state.test.ts)
 
@@ -105,7 +107,15 @@ flowchart TD
 
 **이벤트 ID는 전송 전에도 만들어집니다.** Sentry가 성공 응답을 보낸 경우에만 Slack에 이벤트 링크를 붙입니다. 응답을 확인할 수 없으면 ‘수신 미확인’으로 표시합니다.
 
-별도 시험 배포에서 가져오기 이력을 조회할 때 DB가 쿼리 취소 응답을 반환하도록 모의했습니다. Sentry와 Slack에서 이벤트 ID와 오류 코드 `QUERY_CANCELED`가 일치했습니다. 두 곳 모두 [`listImportHistory`가 오류를 감지한 위치](src/server/db/imports.ts#L376)를 가리켰습니다. Slack에서는 이 함수를 호출한 경로도 확인했습니다.
+별도 시험 배포에서 가져오기 이력을 조회할 때 DB가 쿼리 취소 응답을 반환하도록 모의했습니다. Sentry와 Slack에서 같은 이벤트 ID와 오류 코드 `QUERY_CANCELED`를 확인했습니다.
+
+| Sentry에서 확인한 오류와 함수 | Slack에 도착한 오류 코드와 감지 위치 |
+| --- | --- |
+| ![Sentry 쿼리 취소 이벤트와 listImportHistory 함수](docs/operations/sentry-query-canceled.png) | ![Slack 알림의 QUERY_CANCELED와 imports.ts 376번째 줄](docs/operations/slack-query-canceled.png) |
+
+*같은 시험에서 수신한 두 화면을 발췌했습니다. 이벤트 ID와 배포 식별자는 제외했습니다.*
+
+Slack에 표시된 [`imports.ts` 376번째 줄](src/server/db/imports.ts#L376)에서 `listImportHistory`가 DB 오류를 감지합니다. 이 위치에서 알 수 있는 사실은 쿼리가 취소됐다는 점까지입니다. 취소 원인을 시간 초과로 단정하지 않도록 알림 문구를 정했습니다.
 
 자동 테스트에서는 가상 거래처와 금액을 오류 원문에 넣고 두 서비스로 보낼 내용에 남지 않는지 검사합니다.
 
