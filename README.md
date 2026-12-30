@@ -93,7 +93,8 @@ flowchart TD
 
 | 검증 환경 | 확인한 결과 |
 | --- | --- |
-| 운영 사이트와 GA4 실시간 보고서 | `login_start` 1회 수신. 전체 거래 화면으로 한 번 이동했을 때 해당 화면의 `page_view` 1회 수신 |
+| GA4 실시간 보고서 | `login_start` 1회, `page_view` 4회. 랜딩과 홈에서 각각 2회 집계 |
+| 운영 사이트에서 추가 확인 | 전체 거래 화면으로 한 번 이동한 뒤 해당 화면의 조회수 1회 확인 |
 | 가상 거래와 모의 태그 | 저장 응답을 잃은 뒤 성공을 재확인하면 `import_saved` 1회, 실패하거나 저장 중 동의를 철회하면 0회 |
 
 [수집 조건과 이벤트](src/app/analytics.ts) · [두 탭 회귀 테스트](src/app/__tests__/analytics.test.ts) · [저장 응답 유실 테스트](src/app/import/__tests__/save-state.test.ts)
@@ -104,7 +105,9 @@ flowchart TD
 
 **이벤트 ID는 전송 전에도 만들어집니다.** Sentry가 성공 응답을 보낸 경우에만 Slack에 이벤트 링크를 붙입니다. 응답을 확인할 수 없으면 ‘수신 미확인’으로 표시합니다.
 
-별도 시험 배포에서 가상 오류를 발생시켜 Sentry 이벤트와 Slack 알림을 직접 대조했습니다. Slack에서 오류를 감지한 파일, 함수, 줄 번호와 호출 경로를 확인했습니다. 자동 테스트에서는 가상 거래처와 금액을 오류 원문에 넣고 두 서비스로 보낼 내용에 남지 않는지 검사합니다.
+별도 시험 배포에서 가져오기 이력을 조회할 때 DB가 쿼리 취소 응답을 반환하도록 모의했습니다. Sentry와 Slack에서 이벤트 ID와 오류 코드 `QUERY_CANCELED`가 일치했습니다. 두 곳 모두 [`listImportHistory`가 오류를 감지한 위치](src/server/db/imports.ts#L376)를 가리켰습니다. Slack에서는 이 함수를 호출한 경로도 확인했습니다.
+
+자동 테스트에서는 가상 거래처와 금액을 오류 원문에 넣고 두 서비스로 보낼 내용에 남지 않는지 검사합니다.
 
 [알림 대상 판정](src/server/alert/info.ts) · [Sentry 전송](src/server/alert/sentry.ts) · [Slack 메시지](src/server/alert/slack.ts) · [민감 정보 제외 테스트](src/server/alert/__tests__/report.test.ts)
 
