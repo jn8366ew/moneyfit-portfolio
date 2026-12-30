@@ -1,3 +1,4 @@
+import { reportAsNull } from '../../server/alert/report'
 import { loadImportHistory } from '../../server/import-setup'
 import { signOut } from '../actions'
 import { loadGate } from '../gate'
@@ -11,7 +12,7 @@ export default async function HistoryPage() {
   const gate = await loadGate('history')
   if (gate.view !== 'approved') return <AccessUnavailable retryHref="/history" signOut={signOut} />
   // 조회가 실패하면 ‘가져온 파일 없음’으로 보이지 않게 화면을 열지 않는다.
-  const history = await loadImportHistory(gate.ledger).catch(() => null)
+  const history = await loadImportHistory(gate.ledger).catch(reportAsNull('이력 화면 조회'))
   if (!history) return <AccessUnavailable retryHref="/history" signOut={signOut} />
   return (
     <SessionGuard marker={gate.marker} generation={gate.ledger.generation}>

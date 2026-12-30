@@ -1,5 +1,6 @@
 import { LoginToast } from './login-toast'
 import { MonthlyExample } from './monthly-example'
+import { SignInForm } from './sign-in-form'
 
 // D1 랜딩. 비로그인 사용자에게만 보인다. 기관명·승인 안내·가져오기는 넣지 않는다.
 // 오른쪽 월간 예시는 고정된 가상 자료를 처음 보일 때 한 번 재생한다(monthly-example.tsx).
@@ -115,12 +116,12 @@ export function LandingView({
                 보여요
               </h1>
               <p className="lf-hero__lead">카드·계좌 내역 파일에서 가장 많이 쓴 곳과 달라진 점을 찾고, 근거 거래까지 바로 열어요.</p>
-              <form className="lf-hero__cta" action={signIn}>
+              <SignInForm signIn={signIn}>
                 <button className="lf-btn lf-btn--primary" type="submit">
                   {BUTTON}
                 </button>
                 <Inline notice={notice} retry={retry} />
-              </form>
+              </SignInForm>
             </div>
             <MonthlyExample />
           </div>

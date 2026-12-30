@@ -13,9 +13,20 @@ export function saveBlocker({ comparison, restoreConfirmed }: Pick<ImportState, 
   return comparison.result.restore.required && !restoreConfirmed ? 'confirm_restore' : null
 }
 
+/** 저장이 확정된 응답이다. 결과를 읽지 못해도 저장은 됐다. */
+const isSaved = (outcome: SaveResult | FindSavedResult) => outcome.ok && (outcome.status === 'saved' || outcome.status === 'unreadable')
+
+/** 저장이 확정된 작업을 알린다. 응답을 기다리는 동안 화면을 떠나면 상태가 바뀌지 않으므로 상태가 아닌 응답으로 정한다. */
+type OnSaved = (jobId: string) => void
+
 export async function runSave(
   state: ImportState,
-  { save, dispatch, lock }: { save: (request: SaveRequest) => Promise<SaveResult>; dispatch: (action: ImportAction) => void; lock: Lock },
+  {
+    save,
+    dispatch,
+    lock,
+    onSaved,
+  }: { save: (request: SaveRequest) => Promise<SaveResult>; dispatch: (action: ImportAction) => void; lock: Lock; onSaved: OnSaved },
 ): Promise<void> {
   const { comparison } = state
   if (lock.current || saveLocked(state) || saveBlocker(state) || comparison?.status !== 'done') return
@@ -30,6 +41,7 @@ export async function runSave(
       confirmUnrestored: result.restore.required,
     }).catch((): SaveResult => ({ ok: false, error: 'unavailable' }))
     dispatch({ type: 'saveSettled', jobId: job.jobId, outcome })
+    if (isSaved(outcome)) onSaved(job.jobId)
   } finally {
     lock.current = false
   }
@@ -38,7 +50,12 @@ export async function runSave(
 /** 응답을 잃은 저장이 처리됐는지 확인한다. 저장을 다시 보내지 않는다. */
 export async function runSaveCheck(
   state: ImportState,
-  { find, dispatch, lock }: { find: (jobId: string) => Promise<FindSavedResult>; dispatch: (action: ImportAction) => void; lock: Lock },
+  {
+    find,
+    dispatch,
+    lock,
+    onSaved,
+  }: { find: (jobId: string) => Promise<FindSavedResult>; dispatch: (action: ImportAction) => void; lock: Lock; onSaved: OnSaved },
 ): Promise<void> {
   if (lock.current || state.save?.status !== 'uncertain' || !state.comparison) return
   lock.current = true
@@ -47,6 +64,7 @@ export async function runSaveCheck(
     dispatch({ type: 'saveCheckStarted' })
     const outcome = await find(jobId).catch((): FindSavedResult => ({ ok: false, error: 'unavailable' }))
     dispatch({ type: 'saveCheckSettled', jobId, outcome })
+    if (isSaved(outcome)) onSaved(jobId)
   } finally {
     lock.current = false
   }

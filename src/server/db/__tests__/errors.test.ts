@@ -35,3 +35,15 @@ it('DB 오류 코드를 LedgerError 코드로 바꾼다', () => {
     expect(toLedgerError({ code: sqlstate }).code, sqlstate).toBe(code)
   }
 })
+
+it('같은 NOT_ALLOWED라도 DB 권한 장애와 업무 규칙의 거절을 구분한다', () => {
+  expect(toLedgerError({ code: '42501' })).toMatchObject({ code: 'NOT_ALLOWED', reason: 'PERMISSION_DENIED' })
+  expect(toLedgerError({ code: 'MF005' }).reason).toBeUndefined()
+})
+
+it('오류 위치는 변환 함수가 아니라 변환을 부른 곳이다', () => {
+  function detectVirtual() {
+    return toLedgerError({ code: '57014' })
+  }
+  expect(detectVirtual().stack!.split('\n')[1]).toContain('detectVirtual')
+})

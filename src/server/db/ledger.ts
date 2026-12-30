@@ -20,7 +20,12 @@ const ledgerSchema = z.object({ generation: z.number().int().positive() })
 /** Zod 검증. 실패 내용에 자료가 들어 있을 수 있어 코드만 남긴다. */
 export function parseResult<T>(schema: z.ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data)
-  if (!result.success) throw new LedgerError('UNAVAILABLE')
+  if (!result.success) {
+    const error = new LedgerError('UNAVAILABLE')
+    // 오류 위치가 이 함수가 아니라 응답을 읽은 함수를 가리키게 한다.
+    Error.captureStackTrace(error, parseResult)
+    throw error
+  }
   return result.data
 }
 

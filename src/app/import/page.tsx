@@ -1,3 +1,4 @@
+import { reportAsNull } from '../../server/alert/report'
 import { loadImportSetup } from '../../server/import-setup'
 import { signOut } from '../actions'
 import { loadGate } from '../gate'
@@ -13,7 +14,7 @@ export default async function ImportPage() {
   const gate = await loadGate('import')
   if (gate.view !== 'approved') return <AccessUnavailable retryHref="/import" signOut={signOut} />
   // 수단 조회가 실패하면 ‘등록한 수단 없음’으로 보이지 않게 화면을 열지 않는다.
-  const setup = await loadImportSetup(gate.ledger).catch(() => null)
+  const setup = await loadImportSetup(gate.ledger).catch(reportAsNull('가져오기 화면 조회'))
   if (!setup) return <AccessUnavailable retryHref="/import" signOut={signOut} />
   return (
     <SessionGuard marker={gate.marker} generation={gate.ledger.generation}>

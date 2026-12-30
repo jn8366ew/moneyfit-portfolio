@@ -48,12 +48,14 @@ function store(overrides: Partial<ImportState> = {}, files = [card(), bank()]) {
   const box = { state: { ...initialImportState({ instruments: [CARD, BANK], firstImport: false }), files, ...overrides } as ImportState }
   const dispatch = (action: ImportAction) => void (box.state = importReducer(box.state, action))
   const lock = { current: false }
+  const onSaved = vi.fn<(jobId: string) => void>()
   return {
     box,
     dispatch,
+    onSaved,
     compare: (comparison = COMPARISON) => runCompare(box.state, { compare: async () => ({ ok: true, comparison }), dispatch, newId }),
-    save: (send: (request: SaveRequest) => Promise<SaveResult>) => runSave(box.state, { save: send, dispatch, lock }),
-    check: (find: (jobId: string) => Promise<FindSavedResult>) => runSaveCheck(box.state, { find, dispatch, lock }),
+    save: (send: (request: SaveRequest) => Promise<SaveResult>) => runSave(box.state, { save: send, dispatch, lock, onSaved }),
+    check: (find: (jobId: string) => Promise<FindSavedResult>) => runSaveCheck(box.state, { find, dispatch, lock, onSaved }),
   }
 }
 const sender = (...results: (SaveResult | Error)[]) => {
@@ -138,7 +140,7 @@ describe('runSave', () => {
     const before = s.box.state
     const lock = { current: false }
     const send = sender(ok, ok)
-    await Promise.all([runSave(before, { save: send, dispatch: s.dispatch, lock }), runSave(before, { save: send, dispatch: s.dispatch, lock })])
+    await Promise.all([runSave(before, { save: send, dispatch: s.dispatch, lock, onSaved: s.onSaved }), runSave(before, { save: send, dispatch: s.dispatch, lock, onSaved: s.onSaved })])
     expect(send).toHaveBeenCalledTimes(1)
     await s.save(send)
     expect(send).toHaveBeenCalledTimes(1)
@@ -360,4 +362,68 @@ it('저장 뒤 다른 파일을 가져오면 첫 가져오기 확인 없이 빈 
   s.dispatch({ type: 'filesAdded', files: [card()] })
   await s.compare()
   expect(jobOf(s.box.state).jobId).not.toBe(first)
+})
+
+describe('저장이 확정된 작업(onSaved)', () => {
+  const found = (status: 'saved' | 'unreadable'): FindSavedResult => (status === 'saved' ? { ok: true, status, saved: SAVED } : { ok: true, status })
+
+  it('저장 전, 저장 중, 실패, 재확인과 결과를 모르는 동안에는 알리지 않는다', async () => {
+    const outcomes: (SaveResult | Error)[] = [
+      { ok: false, error: 'changed' },
+      { ok: false, error: 'query_canceled' },
+      { ok: true, status: 'needs_review', comparison: COMPARISON },
+      { ok: true, status: 'needs_confirmation', comparison: RESTORE },
+      new Error('연결 끊김'),
+    ]
+    for (const outcome of outcomes) {
+      const s = store()
+      await s.compare()
+      const settle = s.save(sender(outcome))
+      expect(s.box.state.save?.status).toBe('saving')
+      expect(s.onSaved).not.toHaveBeenCalled()
+      await settle
+      expect(s.onSaved).not.toHaveBeenCalled()
+    }
+  })
+
+  it.each(['saved', 'unreadable'] as const)('저장 응답이나 응답 유실 뒤 확인이 %s이면 그 작업을 한 번 알린다', async (status) => {
+    const direct = store()
+    await direct.compare()
+    await direct.save(sender(status === 'saved' ? ok : { ok: true, status }))
+    expect(direct.onSaved).toHaveBeenCalledExactlyOnceWith(jobOf(direct.box.state).jobId)
+
+    const lost = store()
+    await lost.compare()
+    const { jobId } = jobOf(lost.box.state)
+    await lost.save(sender(new Error('연결 끊김')))
+    await lost.check(async () => ({ ok: true, status: 'not_saved' }))
+    await lost.save(sender(new Error('연결 끊김')))
+    await lost.check(async () => ({ ok: false, error: 'unavailable' }))
+    expect(lost.onSaved).not.toHaveBeenCalled()
+    await lost.check(async () => found(status))
+    // 확인이 끝난 작업은 다시 확인하거나 저장하지 않는다. 늦게 온 중복 응답은 상태도 바꾸지 않는다.
+    await lost.check(async () => found(status))
+    await lost.save(sender(ok))
+    lost.dispatch({ type: 'saveCheckSettled', jobId, outcome: found(status) })
+    lost.dispatch({ type: 'saveSettled', jobId, outcome: ok })
+    lost.dispatch({ type: 'restarted' })
+    expect(lost.onSaved).toHaveBeenCalledExactlyOnceWith(jobId)
+  })
+
+  it('응답이 오기 전에 화면을 떠나 상태가 더 바뀌지 않아도 확인된 저장을 알린다', async () => {
+    const s = store()
+    await s.compare()
+    const { jobId } = jobOf(s.box.state)
+    const onSaved = vi.fn()
+    // 언마운트된 화면의 dispatch는 아무 일도 하지 않는다.
+    await runSave(s.box.state, { save: sender(ok), dispatch: () => {}, lock: { current: false }, onSaved })
+    expect(onSaved).toHaveBeenCalledExactlyOnceWith(jobId)
+
+    const lost = store()
+    await lost.compare()
+    await lost.save(sender(new Error('연결 끊김')))
+    await runSaveCheck(lost.box.state, { find: async () => found('saved'), dispatch: () => {}, lock: { current: false }, onSaved })
+    expect(onSaved).toHaveBeenLastCalledWith(jobOf(lost.box.state).jobId)
+    expect(onSaved).toHaveBeenCalledTimes(2)
+  })
 })

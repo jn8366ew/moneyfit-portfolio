@@ -1,5 +1,6 @@
 import 'server-only'
 import { type NextRequest, NextResponse } from 'next/server'
+import { reportError } from '../alert/report'
 import type { CookieJar, CookieOptions } from './cookies'
 
 type Change = { name: string; value: string; options: CookieOptions } | { name: string; path: string }
@@ -36,7 +37,8 @@ export async function redirectAfter(
   try {
     const chosen = await run(jar)
     if (isInternalPath(chosen)) target = chosen
-  } catch {
+  } catch (error) {
+    void reportError(error, '로그인·세션 이동')
     // 원인은 코드 안에서 이미 결과 이름으로 바뀐다. 예상하지 못한 예외도 원문 없이 대체 경로로 보낸다.
   }
   const response = new NextResponse(null, {

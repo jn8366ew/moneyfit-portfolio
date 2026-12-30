@@ -18,11 +18,14 @@ export type LedgerErrorCode =
  */
 export class LedgerError extends Error {
   readonly code: LedgerErrorCode
+  /** 운영 오류 알림에만 쓰는 원인. 업무 규칙의 거절(MF005)과 코드가 같은 DB 권한 장애(42501)를 구분한다. */
+  readonly reason?: 'PERMISSION_DENIED'
 
-  constructor(code: LedgerErrorCode) {
+  constructor(code: LedgerErrorCode, reason?: 'PERMISSION_DENIED') {
     super(code)
     this.name = 'LedgerError'
     this.code = code
+    if (reason) this.reason = reason
   }
 }
 
@@ -50,5 +53,8 @@ const CODES = new Map<string, LedgerErrorCode>([
 
 /** Supabase API 오류를 코드만 남긴 LedgerError로 바꾼다. 모르는 오류는 UNAVAILABLE이다. */
 export function toLedgerError(error: { code?: string } | null | undefined): LedgerError {
-  return new LedgerError(CODES.get(error?.code ?? '') ?? 'UNAVAILABLE')
+  const converted = new LedgerError(CODES.get(error?.code ?? '') ?? 'UNAVAILABLE', error?.code === '42501' ? 'PERMISSION_DENIED' : undefined)
+  // 오류 위치가 이 함수가 아니라 DB를 부른 함수를 가리키게 한다.
+  Error.captureStackTrace(converted, toLedgerError)
+  return converted
 }

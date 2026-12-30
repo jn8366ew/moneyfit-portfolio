@@ -2,6 +2,7 @@ import 'server-only'
 import { cookies } from 'next/headers'
 import { checkAccess } from '../server/auth/access'
 import { SESSION_COOKIES } from '../server/auth/cookies'
+import { reportError } from '../server/alert/report'
 import { LedgerError, type LedgerErrorCode } from '../server/db/errors'
 import type { LedgerDb } from '../server/db/ledger'
 
@@ -22,7 +23,8 @@ const ERRORS: Partial<Record<LedgerErrorCode, LedgerActionError>> = {
   CONFLICT: 'conflict',
 }
 
-export async function withLedger<T>(run: (db: LedgerDb) => Promise<T>): Promise<T | LedgerActionFailure> {
+/** feature는 운영 오류 알림에 쓰는 고정된 기능명이다. 예상된 오류는 reportError가 거른다. */
+export async function withLedger<T>(feature: string, run: (db: LedgerDb) => Promise<T>): Promise<T | LedgerActionFailure> {
   try {
     const access = await checkAccess((await cookies()).get(SESSION_COOKIES.access)?.value)
     switch (access.status) {
@@ -37,6 +39,7 @@ export async function withLedger<T>(run: (db: LedgerDb) => Promise<T>): Promise<
         return { ok: false, error: 'signed_out' }
     }
   } catch (error) {
+    void reportError(error, feature)
     return { ok: false, error: (error instanceof LedgerError && ERRORS[error.code]) || 'unavailable' }
   }
 }

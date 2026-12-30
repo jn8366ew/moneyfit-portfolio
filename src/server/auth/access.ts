@@ -1,4 +1,5 @@
 import 'server-only'
+import { reportError } from '../alert/report'
 import { LedgerError } from '../db/errors'
 import { type LedgerDb, getUserDb, openUserLedger } from '../db/ledger'
 
@@ -28,6 +29,7 @@ export async function checkAccess(accessToken: string | undefined): Promise<Acce
     const code = error instanceof LedgerError ? error.code : 'UNAVAILABLE'
     if (code === 'UNAUTHENTICATED') return { status: 'unauthenticated' }
     if (code === 'NO_LEDGER' && userId) return { status: 'pending', userId }
+    void reportError(error, '접근 확인')
     return { status: 'unavailable' }
   }
 }

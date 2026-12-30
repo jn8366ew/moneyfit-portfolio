@@ -31,7 +31,7 @@ async function renewMarker(): Promise<void> {
 
 /** 두 범위의 최신 건수. sentId는 응답을 잃은 요청의 ID다. 원장을 바꾸지 않는다. */
 export async function loadResetPreviews(sentId?: string): Promise<ResetPreviewsResult> {
-  return withLedger<ResetPreviewsResult>(async (db) => {
+  return withLedger<ResetPreviewsResult>('초기화 미리보기', async (db) => {
     const id = requestId.safeParse(sentId)
     // 기록을 나중에 읽는다. 먼저 읽으면 그 사이 끝난 초기화를 다른 초기화로 오인한다.
     const previews = await previewResets(db)
@@ -42,7 +42,7 @@ export async function loadResetPreviews(sentId?: string): Promise<ResetPreviewsR
 /** 확인창에서 문구를 입력하고 실행했을 때만 부른다. */
 export async function resetData(input: unknown): Promise<ResetActionResult> {
   const request = requestSchema.safeParse(input)
-  return withLedger<ResetActionResult>(async (db) => {
+  return withLedger<ResetActionResult>('데이터 초기화', async (db) => {
     if (!request.success) return { ok: false, error: 'invalid' }
     const result = await resetLedger(db, request.data satisfies ResetRequest)
     if (result.status === 'needs_review') return { ok: true, status: 'needs_review', previews: result.previews }
@@ -55,11 +55,11 @@ export async function resetData(input: unknown): Promise<ResetActionResult> {
 export async function confirmReset(input: unknown): Promise<ResetScope | null> {
   const id = requestId.safeParse(input)
   if (!id.success) return null
-  const scope = await withLedger(async (db) => readCompletedReset(db, id.data))
+  const scope = await withLedger('초기화 확인', async (db) => readCompletedReset(db, id.data))
   return typeof scope === 'string' ? scope : null
 }
 
 /** 응답을 잃은 초기화가 끝난 것을 조회로 확인한 뒤 부른다. 그 응답에 있던 새 표식을 받지 못했기 때문이다. */
 export async function closeOtherTabs(): Promise<void> {
-  await withLedger(renewMarker)
+  await withLedger('다른 탭 닫기', renewMarker)
 }

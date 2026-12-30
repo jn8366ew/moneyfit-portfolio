@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useMemo, useReducer, useRef, useState } from 'react'
 import { MAX_JOB_ROWS } from '../../domain/import-job'
 import type { ImportInstrument } from '../../server/import-setup'
+import { trackImportSaved } from '../analytics'
 import { AppNav } from '../home/home-view'
 import type { CompareResult, FindSavedResult, ImportActionError, RegisterRequest, RegisterResult, SaveRequest, SaveResult } from '../import-actions'
 import { type ImportJob, compareBlocker, importReducer, initialImportState, planFiles, plannedRows, runCompare, saveLocked } from './import-state'
@@ -293,7 +294,7 @@ export function ImportPreview({ signOut, generation, instruments, firstImport, r
               />
             )}
             {state.review ? <ReviewNotice review={state.review} rows={sourceRow} /> : null}
-            {state.save ? <SaveNotice save={state.save} onCheck={() => void runSaveCheck(state, { find: findSaved, dispatch, lock: saveLock })} /> : null}
+            {state.save ? <SaveNotice save={state.save} onCheck={() => void runSaveCheck(state, { find: findSaved, dispatch, lock: saveLock, onSaved: trackImportSaved })} /> : null}
             {state.save?.status === 'unreadable' ? (
               <button className="lf-btn lf-btn--tertiary justify-self-start" type="button" onClick={restart}>
                 다른 파일 가져오기
@@ -304,7 +305,7 @@ export function ImportPreview({ signOut, generation, instruments, firstImport, r
                   files={done.job.batches.length}
                   blocker={saveBlocker(state)}
                   save={state.save}
-                  onSave={() => void runSave(state, { save, dispatch, lock: saveLock })}
+                  onSave={() => void runSave(state, { save, dispatch, lock: saveLock, onSaved: trackImportSaved })}
                 />
               </section>
             )}

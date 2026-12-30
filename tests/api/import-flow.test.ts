@@ -52,9 +52,9 @@ async function screen(files: LoadedFile[]) {
     sent,
     dispatch,
     compare: () => runCompare(box.state, { compare: compareWithLedger, dispatch, newId: randomUUID }),
-    save: (via: typeof send = send) => runSave(box.state, { save: via, dispatch, lock }),
+    save: (via: typeof send = send) => runSave(box.state, { save: via, dispatch, lock, onSaved: () => {} }),
     send,
-    check: () => runSaveCheck(box.state, { find: findSavedImport, dispatch, lock }),
+    check: () => runSaveCheck(box.state, { find: findSavedImport, dispatch, lock, onSaved: () => {} }),
   }
   await page.compare()
   expect(box.state.comparison?.status).toBe('done')

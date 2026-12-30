@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers'
+import { reportError } from '../../server/alert/report'
 import { checkAccess } from '../../server/auth/access'
 import { SESSION_COOKIES } from '../../server/auth/cookies'
 
@@ -14,7 +15,8 @@ export async function GET(): Promise<Response> {
     const access = await checkAccess((await cookies()).get(SESSION_COOKIES.access)?.value)
     if (access.status === 'approved') return Response.json({ generation: access.ledger.generation }, { headers: HEADERS })
     return new Response(null, { status: STATUS[access.status], headers: HEADERS })
-  } catch {
+  } catch (error) {
+    void reportError(error, '원장 세대 확인')
     return new Response(null, { status: 503, headers: HEADERS })
   }
 }

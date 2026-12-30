@@ -4,6 +4,7 @@
 // 브라우저가 보내는 값(사용자 ID·승인 여부)은 받지 않는다. 세션은 httpOnly 쿠키에서만 읽는다.
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { reportError } from '../server/alert/report'
 import { checkAccess } from '../server/auth/access'
 import { type CookieJar, SESSION_COOKIES } from '../server/auth/cookies'
 import { beginSignIn, endSession } from '../server/auth/session'
@@ -23,8 +24,9 @@ export async function signIn(): Promise<void> {
   if (origin) {
     try {
       target = await beginSignIn(await cookieJar(), origin)
-    } catch {
+    } catch (error) {
       // 설정 누락·Auth 오류는 원문 없이 실패 안내로 바꾼다.
+      void reportError(error, '로그인')
     }
   }
   redirect(target)
@@ -33,8 +35,9 @@ export async function signIn(): Promise<void> {
 export async function signOut(): Promise<void> {
   try {
     await endSession(await cookieJar())
-  } catch {
+  } catch (error) {
     // endSession은 쿠키를 먼저 지운다. 남은 실패는 서버 쪽 세션 폐기뿐이다.
+    void reportError(error, '로그아웃')
   }
   redirect('/')
 }
@@ -54,7 +57,8 @@ export async function checkApproval(): Promise<{ status: ApprovalStatus }> {
       case 'signed-out':
         return { status: 'unauthenticated' }
     }
-  } catch {
+  } catch (error) {
+    void reportError(error, '승인 상태 확인')
     return { status: 'unavailable' }
   }
 }

@@ -7,6 +7,12 @@ body {
   color: var(--ink);
 }
 
+/* 방문 통계 동의 카드가 오른쪽 아래에 떠 있는 동안 토스트가 버튼을 가리지 않게 한다. 카드 왼쪽(폭 360px + 여백)에 두고, 자리가 없으면 위에 둔다. */
+body:has(.mf-consent-card) .lf-toasts { right: calc(360px + 2 * var(--spacing-xl)); }
+@media (max-width: 879px) {
+  body:has(.mf-consent-card) .lf-toasts { top: var(--spacing-xl); right: var(--spacing-xl); bottom: auto; }
+}
+
 /* 비로그인 랜딩의 월간 예시(D1). 디자인 사본(design/)은 고치지 않고 여기서 보완한다. */
 .mf-example .lf-donut__row { cursor: default; }
 .mf-example .lf-donut__amt { white-space: nowrap; }

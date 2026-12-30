@@ -18,7 +18,7 @@ const requestSchema = z.strictObject({ target: targetSchema, generation: z.numbe
 /** 취소하면 달라지는 거래. 원장을 바꾸지 않는다. */
 export async function previewCancelImport(input: unknown): Promise<CancelPreviewResult> {
   const target = targetSchema.safeParse(input)
-  return withLedger<CancelPreviewResult>(async (db) =>
+  return withLedger<CancelPreviewResult>('가져오기 취소 미리보기', async (db) =>
     target.success ? { ok: true, effect: summarizeCancel(await previewCancel(db, target.data)) } : { ok: false, error: 'invalid' },
   )
 }
@@ -26,7 +26,7 @@ export async function previewCancelImport(input: unknown): Promise<CancelPreview
 /** 확인창에서 사용자가 확정했을 때만 부른다. */
 export async function cancelImport(input: unknown): Promise<CancelActionResult> {
   const request = requestSchema.safeParse(input)
-  return withLedger<CancelActionResult>(async (db) => {
+  return withLedger<CancelActionResult>('가져오기 취소', async (db) => {
     if (!request.success) return { ok: false, error: 'invalid' }
     const { target, generation, comparison } = request.data
     const result =

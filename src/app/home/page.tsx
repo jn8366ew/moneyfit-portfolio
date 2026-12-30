@@ -1,4 +1,5 @@
 import { lastRecordedPeriod } from '../../domain/monthly-analysis'
+import { reportAsNull } from '../../server/alert/report'
 import { loadMonthlyAnalysis } from '../../server/monthly-analysis'
 import { checkApproval, signOut } from '../actions'
 import { forgetRule, loadEvidence, saveEntryChange } from '../entry-actions'
@@ -17,7 +18,7 @@ import { ResetToast } from './reset-toast'
 // SessionGuard는 다른 탭의 로그아웃·계정 전환이나 뒤로 가기 복원 때 화면(대기 화면의 사용자 ID 포함)을 닫고 다시 확인한다.
 export default async function HomePage() {
   const gate = await loadGate('home')
-  const data = gate.view === 'approved' ? await loadMonthlyAnalysis(gate.ledger).catch(() => null) : null
+  const data = gate.view === 'approved' ? await loadMonthlyAnalysis(gate.ledger).catch(reportAsNull('홈 화면 조회')) : null
   return (
     <SessionGuard marker={gate.marker} generation={gate.view === 'approved' ? gate.ledger.generation : undefined}>
       {gate.view === 'pending' ? (

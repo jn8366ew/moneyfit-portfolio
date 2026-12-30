@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { addSourceMapsToTraces } from './src/server/alert/trace-maps'
 
 const nextConfig: NextConfig = {
   // `next dev`가 AGENTS.md를 고치지 않게 한다. 이 저장소는 AGENTS.md를 직접 관리한다.
@@ -23,6 +24,8 @@ const nextConfig: NextConfig = {
       { source: '/auth/:path*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
     ]
   },
+  // 운영 오류의 원본 줄 번호를 서버 안에서 찾는 데 쓴다(src/server/alert/stack.ts). 외부에 공개하거나 올리지 않는다.
+  compiler: { runAfterProductionCompile: async ({ distDir }) => addSourceMapsToTraces(distDir) },
   turbopack: {
     rules: {
       '*.css': { loaders: ['@tailwindcss/turbopack'] },

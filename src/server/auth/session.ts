@@ -1,6 +1,7 @@
 import 'server-only'
-import { type SupportedStorage, createClient } from '@supabase/supabase-js'
+import { type SupportedStorage, createClient, isAuthApiError } from '@supabase/supabase-js'
 import { z } from 'zod'
+import { reportError } from '../alert/report'
 import { LedgerError } from '../db/errors'
 import { readConfig } from '../db/ledger'
 import { type CookieJar, SESSION_COOKIES, clearPkce, clearSession, newSessionMarker, sessionMarker, setPkce, setSession } from './cookies'
@@ -84,11 +85,17 @@ export async function completeSignIn(jar: CookieJar, params: URLSearchParams): P
   if (error || !code || !saved) return 'failed'
   try {
     const { data, error: exchangeError } = await pkceClient(memoryStorage(saved).storage).auth.exchangeCodeForSession(code)
-    if (exchangeError || !data.session) return 'failed'
+    if (exchangeError || !data.session) {
+      // 만료되거나 이미 쓴 코드는 Auth가 4xx로 거절한다. 연결 실패·요청 제한·서버 오류만 알린다.
+      const rejected = isAuthApiError(exchangeError) && exchangeError.status < 500 && exchangeError.status !== 429
+      if (!rejected) void reportError(new LedgerError('UNAVAILABLE'), '로그인')
+      return 'failed'
+    }
     // 새 로그인은 새 표식을 받는다. 다른 탭에 열린 이전 사용자의 화면은 표식이 달라 닫힌다.
     setSession(jar, data.session, newSessionMarker())
     return 'signed-in'
-  } catch {
+  } catch (error) {
+    void reportError(error, '로그인')
     return 'failed'
   }
 }
@@ -117,16 +124,19 @@ export async function refreshSignIn(jar: CookieJar): Promise<RefreshResult> {
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: 'no-store',
     })
-  } catch {
+  } catch (error) {
+    void reportError(error, '세션 갱신')
     return 'unavailable'
   }
   if (response.status >= 400 && response.status < 500 && response.status !== 429) {
     clearSession(jar)
     return 'expired'
   }
-  if (!response.ok) return 'unavailable'
-  const parsed = tokenSchema.safeParse(await response.json().catch(() => null))
-  if (!parsed.success) return 'unavailable'
+  const parsed = tokenSchema.safeParse(response.ok ? await response.json().catch(() => null) : null)
+  if (!parsed.success) {
+    void reportError(new LedgerError('UNAVAILABLE'), '세션 갱신')
+    return 'unavailable'
+  }
   // 같은 세션의 갱신이라 유효한 표식은 유지해 다른 탭의 화면을 닫지 않는다. 빈 값·다른 형식은 새로 만든다.
   setSession(jar, parsed.data, sessionMarker(jar.get(SESSION_COOKIES.marker)) ?? newSessionMarker())
   return 'refreshed'
@@ -143,14 +153,17 @@ export async function endSession(jar: CookieJar): Promise<void> {
   try {
     const { url, key } = readConfig()
     // scope=local: 이 세션의 갱신 토큰만 폐기한다. 다른 기기의 로그인은 그대로다.
-    await fetch(`${url}/auth/v1/logout?scope=local`, {
+    const response = await fetch(`${url}/auth/v1/logout?scope=local`, {
       method: 'POST',
       headers: { apikey: key, authorization: `Bearer ${accessToken}` },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: 'no-store',
     })
-  } catch {
+    // 나머지 4xx는 이미 만료되거나 폐기된 세션의 거절이다.
+    if (response.status === 429 || response.status >= 500) void reportError(new LedgerError('UNAVAILABLE'), '로그아웃')
+  } catch (error) {
     // 쿠키는 이미 지웠다. 서버 쪽 세션은 갱신 토큰 만료로 끝난다.
+    void reportError(error, '로그아웃')
   }
 }
 

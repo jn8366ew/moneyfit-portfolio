@@ -7,7 +7,7 @@ import { type LedgerActionFailure, withLedger } from './ledger-action'
 export type MonthResult = ({ ok: true } & MonthData) | LedgerActionFailure
 
 export async function loadMonth(input: unknown): Promise<MonthResult> {
-  return withLedger<MonthResult>(async (db) =>
+  return withLedger<MonthResult>('월별 조회', async (db) =>
     typeof input === 'string' ? { ok: true, ...(await loadMonthlyAnalysis(db, input)) } : { ok: false, error: 'invalid' },
   )
 }

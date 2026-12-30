@@ -1,3 +1,4 @@
+import { reportAsNull } from '../../server/alert/report'
 import { previewResets } from '../../server/db/reset'
 import { signOut } from '../actions'
 import { loadGate } from '../gate'
@@ -12,7 +13,7 @@ export default async function SettingsPage() {
   const gate = await loadGate('settings')
   if (gate.view !== 'approved') return <AccessUnavailable retryHref="/settings" signOut={signOut} />
   // 조회가 실패하면 지울 것이 0건인 화면으로 보이지 않게 열지 않는다.
-  const previews = await previewResets(gate.ledger).catch(() => null)
+  const previews = await previewResets(gate.ledger).catch(reportAsNull('설정 화면 조회'))
   if (!previews) return <AccessUnavailable retryHref="/settings" signOut={signOut} />
   return (
     <SessionGuard marker={gate.marker} generation={gate.ledger.generation}>

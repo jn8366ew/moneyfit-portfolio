@@ -91,8 +91,8 @@ async function screen(comparison: (batchIds: string[]) => LedgerComparison = () 
   return {
     dispatch,
     view,
-    save: (send: () => Promise<SaveResult>) => runSave(box.state, { save: send, dispatch, lock }),
-    check: (find: () => Promise<FindSavedResult>) => runSaveCheck(box.state, { find, dispatch, lock }),
+    save: (send: () => Promise<SaveResult>) => runSave(box.state, { save: send, dispatch, lock, onSaved: () => {} }),
+    check: (find: () => Promise<FindSavedResult>) => runSaveCheck(box.state, { find, dispatch, lock, onSaved: () => {} }),
   }
 }
 

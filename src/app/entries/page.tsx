@@ -1,4 +1,5 @@
 import { parseFilter } from '../../domain/entry-list'
+import { reportAsNull } from '../../server/alert/report'
 import { loadEntryPage } from '../../server/entry-list'
 import { signOut } from '../actions'
 import { forgetRule, loadEvidence, matchMerchants, reloadEntries, saveEntryChange } from '../entry-actions'
@@ -13,7 +14,7 @@ export default async function EntriesPage({ searchParams }: { searchParams: Prom
   const gate = await loadGate(filter === 'review' ? 'entries_review' : 'entries')
   if (gate.view !== 'approved') return <AccessUnavailable retryHref="/entries" signOut={signOut} />
   // 조회가 실패하면 ‘거래 없음’으로 보이지 않게 화면을 열지 않는다.
-  const page = await loadEntryPage(gate.ledger).catch(() => null)
+  const page = await loadEntryPage(gate.ledger).catch(reportAsNull('거래 화면 조회'))
   if (!page) return <AccessUnavailable retryHref="/entries" signOut={signOut} />
   const { categories, ...list } = page
   return (
